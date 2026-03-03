@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Fitness Level Predictor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+      body {
+        background: linear-gradient(135deg,#f6f9ff 0%,#e9f7ef 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      }
+      .card {
+        border: none;
+        border-radius: 14px;
+      }
+      .hero {
+        text-align: center;
+        margin-bottom: 1rem;
+      }
+      .result-anim { animation: fadeInUp .5s ease both; }
+      @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px);} to { opacity:1; transform:none;} }
+      .input-icon { width:42px; text-align:center; }
+    </style>
+  </head>
+  <body>
+    <div class="container py-5">
+      <div class="row justify-content-center">
+        <div class="col-lg-6 col-md-8">
+          <div class="text-center hero mb-3">
+            <h1 class="mb-1">Fitness Level Predictor</h1>
+            <p class="text-muted">Quick prediction using your metrics</p>
+          </div>
+
+          <div class="card shadow-sm p-4">
+            <form id="predict-form">
+              <div class="mb-3 input-group">
+                <span class="input-group-text input-icon"><i class="fa-solid fa-user"></i></span>
+                <input type="number" class="form-control" name="Age" placeholder="Age (years)" min="0" required>
+              </div>
+
+              <div class="mb-3 input-group">
+                <span class="input-group-text input-icon"><i class="fa-solid fa-weight-scale"></i></span>
+                <input type="number" step="0.1" class="form-control" name="BMI" placeholder="BMI" min="0" required>
+              </div>
+
+              <div class="mb-3 input-group">
+                <span class="input-group-text input-icon"><i class="fa-solid fa-heart"></i></span>
+                <input type="number" class="form-control" name="Resting_Heart_Rate" placeholder="Resting Heart Rate (bpm)" min="0" required>
+              </div>
+
+              <div class="mb-3 input-group">
+                <span class="input-group-text input-icon"><i class="fa-solid fa-dumbbell"></i></span>
+                <input type="number" step="0.1" class="form-control" name="Weekly_Workout_Hours" placeholder="Weekly Workout Hours" min="0" required>
+              </div>
+
+              <div class="mb-3 input-group">
+                <span class="input-group-text input-icon"><i class="fa-solid fa-shoe-prints"></i></span>
+                <input type="number" class="form-control" name="Daily_Steps" placeholder="Daily Steps" min="0" required>
+              </div>
+
+              <div class="d-grid">
+                <button id="predict-btn" type="submit" class="btn btn-primary btn-lg">
+                  <span id="btn-text">Predict</span>
+                  <span id="btn-spinner" class="spinner-border spinner-border-sm ms-2" role="status" style="display:none" aria-hidden="true"></span>
+                </button>
+              </div>
+            </form>
+
+            <div class="mt-4" id="result"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('predict-form');
+      const resultDiv = document.getElementById('result');
+      const btn = document.getElementById('predict-btn');
+      const btnText = document.getElementById('btn-text');
+      const btnSpinner = document.getElementById('btn-spinner');
+
+      function showResult(html, type='success'){
+        resultDiv.innerHTML = `<div class="alert alert-${type} result-anim" role="alert">${html}</div>`;
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+        const payload = {};
+        for (const [k, v] of formData.entries()) payload[k] = v;
+
+        // UI state
+        btn.disabled = true;
+        btnText.textContent = 'Predicting...';
+        btnSpinner.style.display = 'inline-block';
+        resultDiv.innerHTML = '';
+
+        try {
+          const res = await fetch('/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!res.ok) throw data;
+          showResult(`<h5 class=\"mb-0\">Prediction: <strong>${data.prediction}</strong></h5>`, 'success');
+        } catch (err) {
+          console.error(err);
+          const msg = err && err.error ? err.error : (err.message || JSON.stringify(err));
+          showResult(`Error: ${msg}`, 'danger');
+        } finally {
+          btn.disabled = false;
+          btnText.textContent = 'Predict';
+          btnSpinner.style.display = 'none';
+        }
+      });
+    </script>
+  </body>
+</html>
